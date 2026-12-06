@@ -6,51 +6,65 @@ import streamlit as st
 class SwarmState(TypedDict):
     market_focus: str
     macro_note: str
+    surveillance_note: str
     proposed_action: str
     approved: bool
 
 
-def macro_surveillance_node(state: SwarmState) -> SwarmState:
+def macro_node(state: SwarmState) -> SwarmState:
     focus = state["market_focus"]
     return {
-        "macro_note": f"Surveillance scan active for {focus}: monitoring liquidity, rates, and volatility regimes.",
-        "proposed_action": f"Flag {focus} for deeper risk review before any position change.",
+        "macro_note": f"Macro scan for {focus}: tracking rates, liquidity, and session risk regime."
+    }
+
+
+def surveillance_node(state: SwarmState) -> SwarmState:
+    focus = state["market_focus"]
+    return {
+        "surveillance_note": f"Surveillance active on {focus}: monitoring price levels, volume spikes, and volatility."
+    }
+
+
+def risk_strategist_node(state: SwarmState) -> SwarmState:
+    focus = state["market_focus"]
+    return {
+        "proposed_action": f"Risk/Strategist review for {focus}: define invalidation & position cap before execution."
     }
 
 
 graph_builder = StateGraph(SwarmState)
-graph_builder.add_node("surveillance", macro_surveillance_node)
-graph_builder.add_edge(START, "surveillance")
-graph_builder.add_edge("surveillance", END)
+graph_builder.add_node("macro", macro_node)
+graph_builder.add_node("surveillance", surveillance_node)
+graph_builder.add_node("risk_strategist", risk_strategist_node)
+
+graph_builder.add_edge(START, "macro")
+graph_builder.add_edge("macro", "surveillance")
+graph_builder.add_edge("surveillance", "risk_strategist")
+graph_builder.add_edge("risk_strategist", END)
+
 swarm_app = graph_builder.compile()
 
 st.set_page_config(page_title="SuzzyAI", layout="wide")
-st.title("SuzzyAI — Trading Surveillance & Macro Advisor")
+st.title("SuzzyAI — Trinity Trading Surveillance & Macro Swarm")
 
-focus = st.text_input("Market or macro focus", value="USD / Global Rates & Equities")
+market_focus = st.text_input("Market / Asset Focus", value="XAUUSD / NAS100")
+approved = st.checkbox("Human-in-the-Loop Approval for Action", value=False)
 
-if st.button("Run Swarm Scan"):
-    result = swarm_app.invoke(
-        {
-            "market_focus": focus,
-            "macro_note": "",
-            "proposed_action": "",
-            "approved": False,
-        }
-    )
-    st.session_state["swarm_result"] = result
+if st.button("Run Trinity Swarm"):
+    result = swarm_app.invoke({
+        "market_focus": market_focus,
+        "macro_note": "",
+        "surveillance_note": "",
+        "proposed_action": "",
+        "approved": approved,
+    })
 
-if "swarm_result" in st.session_state:
-    res = st.session_state["swarm_result"]
-    st.subheader("Swarm Output")
-    st.write(res["macro_note"])
-    st.info(f"Proposed Action: {res['proposed_action']}")
+    st.subheader("1. Macro Agent")
+    st.write(result["macro_note"])
 
-    st.subheader("Human-in-the-Loop Gate")
-    col1, col2 = st.columns(2)
-    with col1:
-        if st.button("Approve Action"):
-            st.success("Action approved by human operator.")
-    with col2:
-        if st.button("Reject Action"):
-            st.warning("Action rejected by human operator.")
+    st.subheader("2. Surveillance Agent")
+    st.write(result["surveillance_note"])
+
+    st.subheader("3. Risk & Strategist Agent")
+    st.write(result["proposed_action"])
+    st.write("Execution Approved:", "Yes" if result["approved"] else "No (Held for Review)")
