@@ -61,3 +61,4 @@ watchdog==7.1.1
 websockets==17.4
 xxhash==4.1.0
 zstandard==0.26.0
+matplotlib 
